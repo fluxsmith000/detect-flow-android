@@ -1,0 +1,14 @@
+{
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "releaseNotes": [
+    "Added Quick Record Mode",
+    "Improved floating panel",
+    "Fixed image detection"
+  ],
+  "apkUrl": "https://github.com/OWNER/REPOSITORY/releases/download/v1.1.0/DetectFlow-v1.1.0.apk",
+  "minimumSupportedVersion": 1,
+  "mandatoryUpdate": false,
+  "fileSize": 52428800,
+  "sha256Checksum": "SHA256_CHECKSUM"
+}

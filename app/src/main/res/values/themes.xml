@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.DetectFlow" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.DetectFlow.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0B1020</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_detectflow_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.DetectFlow</item>
+    </style>
+</resources>

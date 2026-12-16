@@ -1,0 +1,53 @@
+{
+  "formatVersion": "1.0.0",
+  "appVersion": "1.0.0",
+  "exportedAt": 1797434904000,
+  "checksum": "sample_verified_v1",
+  "scripts": [
+    {
+      "id": "script_sample_sync",
+      "name": "Workspace Sync Queue Approval",
+      "description": "Detects Sync Now locally, waits 750ms, and taps Approve All.",
+      "enabled": true,
+      "iconKey": "target",
+      "colorKey": "violet",
+      "createdAt": 1797400000000,
+      "updatedAt": 1797434904000,
+      "actions": [
+        {
+          "id": "act_1",
+          "type": "detect_image",
+          "title": "Detect Sync Now button",
+          "enabled": true,
+          "timing": { "delayBeforeMs": 250, "delayAfterMs": 200, "randomDelayEnabled": false, "randomDelayMinMs": 100, "randomDelayMaxMs": 400 },
+          "threshold": 0.86,
+          "pollingIntervalMs": 450,
+          "timeoutMs": 8000,
+          "requiredConsecutiveMatches": 2,
+          "grayscale": false,
+          "onFound": "continue",
+          "onNotFound": "stop_script",
+          "tapMatchedCenter": true
+        },
+        {
+          "id": "act_2",
+          "type": "wait",
+          "title": "Wait for refresh",
+          "enabled": true,
+          "timing": { "delayBeforeMs": 0, "delayAfterMs": 0, "randomDelayEnabled": false, "randomDelayMinMs": 0, "randomDelayMaxMs": 0 },
+          "durationMs": 750
+        },
+        {
+          "id": "act_3",
+          "type": "tap",
+          "title": "Tap Approve All",
+          "enabled": true,
+          "timing": { "delayBeforeMs": 200, "delayAfterMs": 150, "randomDelayEnabled": true, "randomDelayMinMs": 80, "randomDelayMaxMs": 240 },
+          "start": { "x": 0.5, "y": 0.88 },
+          "durationMs": 90,
+          "repeatCount": 1
+        }
+      ]
+    }
+  ]
+}

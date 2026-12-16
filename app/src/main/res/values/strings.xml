@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Detect Flow</string>
+    <string name="accessibility_service_description">Dispatches user-configured gestures (tap, swipe, drag, pinch) for Detect Flow local automation scripts.</string>
+</resources>

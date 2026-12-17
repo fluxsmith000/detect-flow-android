@@ -9,9 +9,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 object DetectFlowTokens {
-    // Dark palette
     val DarkBackground = Color(0xFF0B1020)
     val DarkSurface = Color(0xFF121A2B)
     val DarkElevated = Color(0xFF1A2438)
@@ -25,7 +27,6 @@ object DetectFlowTokens {
     val DarkTextSecondary = Color(0xFFAAB5CC)
     val DarkDivider = Color(0xFF26324A)
 
-    // Light palette
     val LightBackground = Color(0xFFF6F8FC)
     val LightSurface = Color(0xFFFFFFFF)
     val LightCard = Color(0xFFEEF2FA)
@@ -40,11 +41,13 @@ object DetectFlowTokens {
 private val DarkColors = darkColorScheme(
     primary = DetectFlowTokens.DarkPrimary,
     secondary = DetectFlowTokens.DarkSecondary,
+    tertiary = DetectFlowTokens.DarkSuccess,
     background = DetectFlowTokens.DarkBackground,
     surface = DetectFlowTokens.DarkSurface,
     surfaceVariant = DetectFlowTokens.DarkCard,
     error = DetectFlowTokens.DarkError,
     onPrimary = Color.White,
+    onSecondary = DetectFlowTokens.DarkBackground,
     onBackground = DetectFlowTokens.DarkTextPrimary,
     onSurface = DetectFlowTokens.DarkTextPrimary,
     onSurfaceVariant = DetectFlowTokens.DarkTextSecondary,
@@ -54,11 +57,13 @@ private val DarkColors = darkColorScheme(
 private val LightColors = lightColorScheme(
     primary = DetectFlowTokens.LightPrimary,
     secondary = DetectFlowTokens.LightSecondary,
+    tertiary = Color(0xFF179C5B),
     background = DetectFlowTokens.LightBackground,
     surface = DetectFlowTokens.LightSurface,
     surfaceVariant = DetectFlowTokens.LightCard,
     error = DetectFlowTokens.LightError,
     onPrimary = Color.White,
+    onSecondary = Color.White,
     onBackground = DetectFlowTokens.LightTextPrimary,
     onSurface = DetectFlowTokens.LightTextPrimary,
     onSurfaceVariant = DetectFlowTokens.LightTextSecondary,
@@ -82,4 +87,10 @@ fun DetectFlowTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) 
         typography = DetectFlowTypography,
         content = content
     )
+}
+
+fun formatTimestamp(epochMs: Long?): String {
+    if (epochMs == null || epochMs <= 0L) return "Never"
+    val fmt = SimpleDateFormat("MMM dd, yyyy · HH:mm", Locale.getDefault())
+    return fmt.format(Date(epochMs))
 }

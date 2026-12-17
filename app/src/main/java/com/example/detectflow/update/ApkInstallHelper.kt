@@ -10,7 +10,6 @@ import java.io.File
 
 /**
  * Safely hands downloaded APKs to Android's official Package Installer UI.
- * Never attempts silent installation and never executes downloaded binaries directly.
  */
 object ApkInstallHelper {
 

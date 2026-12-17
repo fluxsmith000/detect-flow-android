@@ -32,7 +32,6 @@ interface ImageMatcher {
 
 /**
  * Local, zero-dependency, cancellable two-pass template matcher.
- * Coarse stride scan followed by fine pixel refinement to minimize CPU load on mobile devices.
  */
 class LocalPixelImageMatcher : ImageMatcher {
     override suspend fun findMatch(

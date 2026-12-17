@@ -27,10 +27,6 @@ sealed interface UpdateDownloadState {
     data object Cancelled : UpdateDownloadState
 }
 
-/**
- * Handles HTTPS version.json checks, DownloadManager APK retrieval, SHA-256 checksum verification,
- * and safe app-private storage without touching Room scripts/profiles/history/templates.
- */
 class GitHubReleaseUpdater(private val context: Context) {
 
     private val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
@@ -117,7 +113,7 @@ class GitHubReleaseUpdater(private val context: Context) {
                         _downloadState.value = UpdateDownloadState.Paused(bytesDone, bytesTotal, id)
                     }
                     DownloadManager.STATUS_FAILED -> {
-                        _downloadState.value = UpdateDownloadState.Failed("DownloadManager failed. Tap Retry.")
+                        _downloadState.value = UpdateDownloadState.Failed("Download failed. Tap Retry.")
                         return@withContext
                     }
                     DownloadManager.STATUS_SUCCESSFUL -> {
@@ -157,6 +153,20 @@ class GitHubReleaseUpdater(private val context: Context) {
         } else {
             UpdateDownloadState.UnknownAppsPermissionRequired(apkFile)
         }
+    }
+
+    fun recheckInstallPermission() {
+        val curr = _downloadState.value
+        if (curr is UpdateDownloadState.UnknownAppsPermissionRequired &&
+            ApkInstallHelper.canRequestPackageInstalls(context)
+        ) {
+            _downloadState.value = UpdateDownloadState.ReadyToInstall(curr.apkFile)
+        }
+    }
+
+    fun resetState() {
+        activeDownloadId = null
+        _downloadState.value = UpdateDownloadState.Idle
     }
 
     fun cancelDownload() {

@@ -2,6 +2,7 @@ package com.example.detectflow.domain.calibration
 
 import com.example.detectflow.domain.model.NormalizedPoint
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 data class ScreenGeometry(
     val widthPx: Int,
@@ -20,5 +21,17 @@ object ActionCalibrator {
     }
 
     fun scalePoint(pt: NormalizedPoint): NormalizedPoint =
-        NormalizedPoint(pt.x.coerceIn(0.02f, 0.98f), pt.y.coerceIn(0.02f, 0.98f))
+        NormalizedPoint(pt.x.coerceIn(0.01f, 0.99f), pt.y.coerceIn(0.01f, 0.99f))
+
+    fun toPixelPoint(pt: NormalizedPoint, widthPx: Int, heightPx: Int): Pair<Int, Int> {
+        val clamped = scalePoint(pt)
+        return (clamped.x * widthPx.coerceAtLeast(1)).roundToInt() to
+            (clamped.y * heightPx.coerceAtLeast(1)).roundToInt()
+    }
+
+    fun fromPixelPoint(xPx: Float, yPx: Float, widthPx: Int, heightPx: Int): NormalizedPoint {
+        val w = widthPx.coerceAtLeast(1).toFloat()
+        val h = heightPx.coerceAtLeast(1).toFloat()
+        return scalePoint(NormalizedPoint(xPx / w, yPx / h))
+    }
 }

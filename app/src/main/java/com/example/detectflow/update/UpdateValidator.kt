@@ -58,6 +58,24 @@ object UpdateValidator {
     fun isNewerVersion(installedCode: Int, remote: RemoteVersionManifest): Boolean =
         remote.versionCode > installedCode
 
+    /**
+     * Ensures already-installed versions never re-trigger update prompts,
+     * and non-mandatory dismissed updates are not repeatedly shown on startup.
+     */
+    fun shouldShowUpdateDialog(
+        installedCode: Int,
+        remote: RemoteVersionManifest,
+        lastDismissedCode: Int,
+        alreadyPromptedInSession: Boolean,
+        isManualCheck: Boolean
+    ): Boolean {
+        if (!isNewerVersion(installedCode, remote)) return false
+        if (isManualCheck) return true
+        if (!remote.mandatoryUpdate && lastDismissedCode >= remote.versionCode) return false
+        if (alreadyPromptedInSession) return false
+        return true
+    }
+
     fun sha256OfBytes(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         return digest.joinToString("") { "%02x".format(it) }

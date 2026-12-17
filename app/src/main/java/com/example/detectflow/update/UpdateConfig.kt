@@ -13,6 +13,9 @@ data class UpdateConfig(
     val customVersionJsonUrl: String? = null,
     val customApkDownloadUrl: String? = null
 ) {
+    val isPlaceholder: Boolean
+        get() = githubOwner == "OWNER" && githubRepository == "REPOSITORY" && customVersionJsonUrl.isNullOrBlank()
+
     val versionJsonUrl: String
         get() = customVersionJsonUrl?.takeIf { it.isNotBlank() } ?: when (releaseChannel) {
             ReleaseChannel.STABLE ->

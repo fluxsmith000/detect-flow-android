@@ -1,20 +1,14 @@
 package com.example.detectflow.service
 
-data class SafeModeLimits(
-    val maxRuntimeMinutes: Int = 15,
-    val maxLoopCount: Int = 50,
-    val maxActionCount: Int = 250,
-    val stopOnUserTouch: Boolean = true,
-    val stopOnTargetAppClose: Boolean = true,
-    val stopOnTargetAppChange: Boolean = true,
-    val stopOnAccessibilityDisconnect: Boolean = true,
-    val pauseOnRotate: Boolean = true
-)
+import com.example.detectflow.domain.model.SafeModeConfig
 
-class SafeModeWatchdog(private val limits: SafeModeLimits) {
+class SafeModeWatchdog(private val config: SafeModeConfig) {
     fun checkRuntimeExceeded(elapsedMs: Long): Boolean =
-        elapsedMs >= limits.maxRuntimeMinutes * 60_000L
+        elapsedMs >= config.maxRuntimeMinutes.coerceAtLeast(1) * 60_000L
 
     fun checkActionCountExceeded(executedSteps: Int): Boolean =
-        executedSteps > limits.maxActionCount
+        executedSteps > config.maxActionCount.coerceAtLeast(1)
+
+    fun checkLoopCountExceeded(loopIteration: Int): Boolean =
+        loopIteration > config.maxLoopCount.coerceAtLeast(1)
 }

@@ -8,28 +8,24 @@ import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import com.example.detectflow.DetectFlowApp
 
 /**
  * Runs active automation scripts with a persistent notification containing Pause and Emergency Stop.
- * Uses START_NOT_STICKY so Android never unexpectedly restarts a script after a crash or termination.
+ * Uses START_NOT_STICKY so Android never unexpectedly restarts a script after termination.
  */
 class AutomationForegroundService : Service() {
-
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                DetectFlowApp.instance.repository.emergencyStop()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_PAUSE -> {
-                // Delegates pause toggle to active AutomationEngine state machine
+                DetectFlowApp.instance.repository.togglePausePlayback()
                 return START_NOT_STICKY
             }
             else -> {
@@ -42,11 +38,6 @@ class AutomationForegroundService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
-
-    override fun onDestroy() {
-        serviceScope.cancel()
-        super.onDestroy()
-    }
 
     private fun ensureChannel() {
         val mgr = getSystemService(NotificationManager::class.java)
@@ -70,11 +61,11 @@ class AutomationForegroundService : Service() {
             PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Detect Flow Running")
+            .setContentTitle("Detect Flow Active")
             .setContentText(scriptName)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setOngoing(true)
-            .addAction(0, "Pause", pauseIntent)
+            .addAction(0, "Pause/Resume", pauseIntent)
             .addAction(0, "Emergency Stop", stopIntent)
             .build()
     }

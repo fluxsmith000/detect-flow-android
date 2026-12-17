@@ -20,10 +20,10 @@ data class ScriptEntity(
     val enabled: Boolean,
     val iconKey: String,
     val colorKey: String,
-    val actionsJson: String, // Template images are stored as files, never BLOBs in Room
+    val actionsJson: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val batteryMode: String = "balanced",
+    val batteryMode: String = "BALANCED",
     val safeModeJson: String = "{}",
     val profileId: String? = null
 )
@@ -62,7 +62,7 @@ data class ExecutionHistoryEntity(
     val startTime: Long,
     val endTime: Long,
     val durationMs: Long,
-    val result: String, // completed | stopped | failed
+    val result: String,
     val completedActions: Int,
     val totalActions: Int,
     val failureReason: String?
@@ -72,6 +72,12 @@ data class ExecutionHistoryEntity(
 interface ScriptDao {
     @Query("SELECT * FROM scripts ORDER BY updatedAt DESC")
     fun observeAll(): Flow<List<ScriptEntity>>
+
+    @Query("SELECT * FROM scripts ORDER BY updatedAt DESC")
+    suspend fun getAllOnce(): List<ScriptEntity>
+
+    @Query("SELECT * FROM scripts WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): ScriptEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: ScriptEntity)
@@ -88,6 +94,9 @@ interface ProfileDao {
     @Query("SELECT * FROM profiles ORDER BY updatedAt DESC")
     fun observeAll(): Flow<List<ProfileEntity>>
 
+    @Query("SELECT * FROM profiles ORDER BY updatedAt DESC")
+    suspend fun getAllOnce(): List<ProfileEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: ProfileEntity)
 
@@ -100,8 +109,17 @@ interface ScriptVersionDao {
     @Query("SELECT * FROM script_versions WHERE scriptId = :scriptId ORDER BY versionNumber DESC")
     fun observeForScript(scriptId: String): Flow<List<ScriptVersionEntity>>
 
+    @Query("SELECT * FROM script_versions ORDER BY savedAt DESC")
+    fun observeAll(): Flow<List<ScriptVersionEntity>>
+
+    @Query("SELECT * FROM script_versions WHERE scriptId = :scriptId ORDER BY versionNumber DESC")
+    suspend fun getForScriptOnce(scriptId: String): List<ScriptVersionEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: ScriptVersionEntity)
+
+    @Query("DELETE FROM script_versions WHERE scriptId = :scriptId")
+    suspend fun deleteForScript(scriptId: String)
 
     @Query("DELETE FROM script_versions WHERE id = :id")
     suspend fun deleteById(id: String)
@@ -121,8 +139,7 @@ interface ExecutionHistoryDao {
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        // Non-destructively upgrade scripts table while preserving all user data
-        db.execSQL("ALTER TABLE scripts ADD COLUMN batteryMode TEXT NOT NULL DEFAULT 'balanced'")
+        db.execSQL("ALTER TABLE scripts ADD COLUMN batteryMode TEXT NOT NULL DEFAULT 'BALANCED'")
         db.execSQL("ALTER TABLE scripts ADD COLUMN safeModeJson TEXT NOT NULL DEFAULT '{}'")
         db.execSQL("ALTER TABLE scripts ADD COLUMN profileId TEXT")
 

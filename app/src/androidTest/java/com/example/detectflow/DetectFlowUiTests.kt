@@ -12,9 +12,9 @@ class DetectFlowUiTests {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun welcomeScreenNavigatesToPermissionsAndLibrary() {
+    fun homeNavigatesToCreateScriptAndSettings() {
         composeRule.onNodeWithText("Detect Flow").assertIsDisplayed()
-        composeRule.onNodeWithText("Get Started").performClick()
-        composeRule.onNodeWithText("My Scripts").assertIsDisplayed()
+        composeRule.onNodeWithText("Create Script").performClick()
+        composeRule.onNodeWithText("Create New Script").assertIsDisplayed()
     }
 }

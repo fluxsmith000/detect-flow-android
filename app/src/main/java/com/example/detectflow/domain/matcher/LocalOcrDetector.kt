@@ -1,8 +1,7 @@
 package com.example.detectflow.domain.matcher
 
 import com.example.detectflow.domain.model.NormalizedRect
-
-enum class TextMatchMode { EXACT, CONTAINS, CASE_INSENSITIVE }
+import com.example.detectflow.domain.model.TextDetectionMatchMode
 
 data class OcrTextCandidate(
     val text: String,
@@ -20,13 +19,12 @@ data class OcrMatchResult(
 
 /**
  * 100% local on-device text matcher (zero cloud APIs, zero network uploads).
- * Pairs with bundled on-device ML Kit TextRecognition or local OCR recognizer.
  */
 object LocalOcrDetector {
     fun match(
         candidates: List<OcrTextCandidate>,
         targetText: String,
-        mode: TextMatchMode,
+        mode: TextDetectionMatchMode,
         threshold: Float,
         searchRegion: NormalizedRect?
     ): OcrMatchResult {
@@ -42,9 +40,9 @@ object LocalOcrDetector {
         }
         for (c in scoped) {
             val hit = when (mode) {
-                TextMatchMode.EXACT -> c.text.trim() == needle
-                TextMatchMode.CONTAINS -> c.text.contains(needle, ignoreCase = false)
-                TextMatchMode.CASE_INSENSITIVE -> c.text.contains(needle, ignoreCase = true)
+                TextDetectionMatchMode.EXACT -> c.text.trim() == needle
+                TextDetectionMatchMode.CONTAINS -> c.text.contains(needle, ignoreCase = false)
+                TextDetectionMatchMode.CASE_INSENSITIVE -> c.text.contains(needle, ignoreCase = true)
             }
             if (hit && c.confidence >= threshold) {
                 return OcrMatchResult(true, c.text, c.confidence, c.bounds)

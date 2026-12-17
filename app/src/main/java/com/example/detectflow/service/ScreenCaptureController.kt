@@ -14,7 +14,6 @@ import android.os.HandlerThread
 
 /**
  * Manages MediaProjection lifecycle strictly during active detection scripts.
- * Releases VirtualDisplay, ImageReader, HandlerThread, and Bitmap resources deterministically.
  */
 class ScreenCaptureController(private val context: Context) {
 
@@ -22,6 +21,9 @@ class ScreenCaptureController(private val context: Context) {
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var handlerThread: HandlerThread? = null
+
+    val isReady: Boolean
+        get() = mediaProjection != null && imageReader != null
 
     fun start(resultCode: Int, data: Intent, width: Int, height: Int, densityDpi: Int, onRevoked: () -> Unit) {
         stop()

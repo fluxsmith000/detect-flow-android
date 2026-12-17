@@ -37,7 +37,11 @@ fun UpdateDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("Current version: v${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE})")
-                Text("New version: v${manifest.versionName} (Code ${manifest.versionCode})")
+                Text(
+                    "New version: v${manifest.versionName} (Code ${manifest.versionCode})",
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.secondary
+                )
                 Text("File size: %.1f MB".format(manifest.fileSize / (1024f * 1024f)))
 
                 if (manifest.mandatoryUpdate) {
@@ -67,13 +71,13 @@ fun UpdateDialog(
                             color = MaterialTheme.colorScheme.error
                         )
                         Button(onClick = onOpenUnknownAppsSettings) {
-                            Text("Open Install Unknown Apps Settings")
+                            Text("Allow Install Unknown Apps")
                         }
                     }
                     is UpdateDownloadState.ReadyToInstall -> {
-                        Text("Checksum verified. Your scripts, profiles, templates, settings, and history stay preserved.")
-                        Button(onClick = onLaunchInstaller) {
-                            Text("Install via Official Android Installer")
+                        Text("SHA-256 verified. Scripts, profiles, settings, and version history stay preserved.")
+                        Button(onClick = onLaunchInstaller, modifier = Modifier.fillMaxWidth()) {
+                            Text("Install Update (v${manifest.versionName})")
                         }
                     }
                     is UpdateDownloadState.Failed -> {
@@ -95,7 +99,7 @@ fun UpdateDialog(
             }
         },
         dismissButton = {
-            if (downloadState is UpdateDownloadState.Idle && !manifest.mandatoryUpdate) {
+            if (!manifest.mandatoryUpdate) {
                 TextButton(onClick = onLater) { Text("Later") }
             }
         }

@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onLaunchScriptOverlay = { scriptId, targetPackage ->
                             if (Settings.canDrawOverlays(this)) {
-                                TargetAppLauncher(this).launchTargetApp(targetPackage)
+                                targetPackage?.let { TargetAppLauncher(this).launchTargetApp(it) }
                                 startService(
                                     Intent(this, OverlayControllerService::class.java).apply {
                                         action = OverlayControllerService.ACTION_SHOW_BANNER

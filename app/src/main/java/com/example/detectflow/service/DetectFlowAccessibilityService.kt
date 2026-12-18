@@ -36,6 +36,7 @@ class DetectFlowAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
+        cancelledFlag.set(true)
         _isConnected.value = false
     }
 
@@ -132,20 +133,26 @@ class DetectFlowAccessibilityService : AccessibilityService() {
 
     private suspend fun dispatch(gesture: GestureDescription): Boolean =
         suspendCancellableCoroutine { cont ->
-            val accepted = dispatchGesture(
-                gesture,
-                object : GestureResultCallback() {
-                    override fun onCompleted(gestureDescription: GestureDescription?) {
-                        if (cont.isActive) cont.resume(true)
-                    }
+            val accepted = runCatching {
+                dispatchGesture(
+                    gesture,
+                    object : GestureResultCallback() {
+                        override fun onCompleted(gestureDescription: GestureDescription?) {
+                            if (cont.isActive && !cancelledFlag.get()) cont.resume(true)
+                        }
 
-                    override fun onCancelled(gestureDescription: GestureDescription?) {
-                        if (cont.isActive) cont.resume(false)
-                    }
-                },
-                null
-            )
+                        override fun onCancelled(gestureDescription: GestureDescription?) {
+                            if (cont.isActive) cont.resume(false)
+                        }
+                    },
+                    null
+                )
+            }.getOrDefault(false)
             if (!accepted && cont.isActive) cont.resume(false)
+            cont.invokeOnCancellation {
+                // Gesture callbacks can arrive after the coroutine is cancelled;
+                // the isActive checks above make those late callbacks harmless.
+            }
         }
 
     companion object {

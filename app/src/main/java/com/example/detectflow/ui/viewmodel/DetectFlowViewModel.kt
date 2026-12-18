@@ -451,8 +451,8 @@ class DetectFlowViewModel(application: Application) : AndroidViewModel(applicati
             ReleaseChannel.STABLE
         }
         return UpdateConfig(
-            githubOwner = s.githubOwner.ifBlank { "OWNER" },
-            githubRepository = s.githubRepository.ifBlank { "REPOSITORY" },
+            githubOwner = s.githubOwner.ifBlank { "fluxsmith000" },
+            githubRepository = s.githubRepository.ifBlank { "detect-flow-android" },
             releaseChannel = channel
         )
     }

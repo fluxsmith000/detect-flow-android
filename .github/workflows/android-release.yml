@@ -7,13 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: 'Release versionName (e.g. 1.1.0)'
+        description: 'Release versionName (e.g. 1.3.0)'
         required: true
-        default: '1.1.0'
+        default: '1.3.0'
       version_code:
-        description: 'Integer versionCode (e.g. 2)'
+        description: 'Integer versionCode (e.g. 4)'
         required: true
-        default: '2'
+        default: '4'
       mandatory_update:
         description: 'Mark update as mandatory (true/false)'
         required: false
@@ -90,7 +90,7 @@ jobs:
           else
             VER_NAME="${GITHUB_REF_NAME#v}"
           fi
-          VER_CODE="${INPUT_VER_CODE:-2}"
+          VER_CODE="${INPUT_VER_CODE:-4}"
           MANDATORY="${INPUT_MANDATORY:-false}"
 
           APK_SOURCE="app/build/outputs/apk/release/app-release.apk"

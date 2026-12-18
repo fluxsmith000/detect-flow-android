@@ -36,6 +36,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -87,6 +89,7 @@ class OverlayControllerService : Service() {
     private val quickRecordCountFlow = MutableStateFlow(0)
     private var activeScriptId: String? = null
     private var lastQuickRecordAt: Long = 0L
+    private val persistenceMutex = Mutex()
 
     override fun onCreate() {
         super.onCreate()
@@ -156,7 +159,10 @@ class OverlayControllerService : Service() {
         lifecycleOwner = owner
 
         val composeView = ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            // Selection layer ke neeche/uper z-order change par view temporarily
+            // detach ho sakta hai; lifecycle owner destroy hone tak composition
+            // preserve rahe, warna controls blank/frozen ho jate hain.
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
@@ -185,7 +191,9 @@ class OverlayControllerService : Service() {
                             val lp = bannerParams ?: return@FloatingOverlayRoot
                             lp.x += dx.roundToInt()
                             lp.y += dy.roundToInt()
-                            runCatching { windowManager.updateViewLayout(this@apply, lp) }
+                            runCatching {
+                                if (isAttachedToWindow) windowManager.updateViewLayout(this@apply, lp)
+                            }
                             repo.updateSettings { s ->
                                 s.copy(overlaySettings = s.overlaySettings.copy(positionX = lp.x, positionY = lp.y))
                             }
@@ -264,8 +272,14 @@ class OverlayControllerService : Service() {
             }
         }
 
-        bannerHostView = composeView
-        windowManager.addView(composeView, params)
+        try {
+            windowManager.addView(composeView, params)
+            bannerHostView = composeView
+        } catch (_: RuntimeException) {
+            owner.onDetach()
+            lifecycleOwner = null
+            bannerParams = null
+        }
     }
 
     private fun handleActionTypeSelection(option: ActionTypeOption, activeScript: AutomationScript?) {
@@ -380,13 +394,33 @@ class OverlayControllerService : Service() {
                         onGestureCaptured(mode, normStart, normEnd, duration, distSq > 900f, direction, orientation, width, height)
                         return true
                     }
+                    MotionEvent.ACTION_CANCEL -> {
+                        downTime = 0L
+                        return true
+                    }
                 }
                 return super.onTouchEvent(event)
             }
         }
 
-        selectionLayerView = captureLayer
-        windowManager.addView(captureLayer, params)
+        try {
+            windowManager.addView(captureLayer, params)
+            selectionLayerView = captureLayer
+            // Capture layer target app ke touches capture kare, lekin floating
+            // controls hamesha usable rahen.
+            bringBannerAboveSelection()
+        } catch (_: RuntimeException) {
+            selectionLayerView = null
+        }
+    }
+
+    private fun bringBannerAboveSelection() {
+        val banner = bannerHostView ?: return
+        val params = bannerParams ?: return
+        runCatching {
+            if (banner.isAttachedToWindow) windowManager.removeViewImmediate(banner)
+            windowManager.addView(banner, params)
+        }
     }
 
     private fun onGestureCaptured(
@@ -436,7 +470,9 @@ class OverlayControllerService : Service() {
             val scriptId = activeScriptId ?: return
             quickRecordCountFlow.value += 1
             serviceScope.launch {
-                repo.appendActionToScript(scriptId, recorded, "Quick Record: ${recorded.title}")
+                persistenceMutex.withLock {
+                    repo.appendActionToScript(scriptId, recorded, "Quick Record: ${recorded.title}")
+                }
             }
             return
         }
@@ -515,7 +551,11 @@ class OverlayControllerService : Service() {
     }
 
     fun removeSelectionLayer() {
-        selectionLayerView?.let { runCatching { windowManager.removeView(it) } }
+        selectionLayerView?.let { view ->
+            runCatching {
+                if (view.isAttachedToWindow) windowManager.removeViewImmediate(view)
+            }
+        }
         selectionLayerView = null
     }
 
@@ -526,15 +566,21 @@ class OverlayControllerService : Service() {
         bannerHostView?.let { view ->
             runCatching {
                 view.disposeComposition()
-                windowManager.removeView(view)
+                if (view.isAttachedToWindow) windowManager.removeViewImmediate(view)
             }
         }
         bannerHostView = null
+        bannerParams = null
         lifecycleOwner?.onDetach()
         lifecycleOwner = null
+        pendingActionFlow.value = null
+        panelStateFlow.value = FloatingPanelState.EXPANDED
+        quickRecordCountFlow.value = 0
+        activeScriptId = null
         DetectFlowAccessibilityService.instance?.stopAllActiveGestures()
         stopService(Intent(this, AutomationForegroundService::class.java))
-        serviceScope.cancel()
+        // Service ko STOP ke baad bhi same instance par command mil sakta hai;
+        // scope sirf onDestroy me cancel hoga.
         stopSelf()
     }
 
@@ -551,10 +597,13 @@ class OverlayControllerService : Service() {
         bannerHostView?.let { view ->
             runCatching {
                 view.disposeComposition()
-                windowManager.removeView(view)
+                if (view.isAttachedToWindow) windowManager.removeViewImmediate(view)
             }
         }
+        bannerHostView = null
+        bannerParams = null
         lifecycleOwner?.onDetach()
+        lifecycleOwner = null
         serviceScope.cancel()
         super.onDestroy()
     }
